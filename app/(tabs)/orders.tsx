@@ -1,91 +1,102 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
-import Animated, {
-    FadeInRight,
-    useAnimatedStyle,
-    useSharedValue,
-    withTiming,
-} from 'react-native-reanimated';
+import { useRouter } from "expo-router";
+import {
+  FlatList,
+  Image,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import * as MatchContext from "../../src/context/MatchContext";
 
-const Orders = () => {
-    const translateY = useSharedValue(100);
-    const [visible, setVisible] = useState(false);
-    const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+export default function OrdersScreen() {
+  const { matches } = MatchContext.useMatch();
+  const router = useRouter();
 
-    const handleScroll = (event: any) => {
-        const y = event.nativeEvent.contentOffset.y;
-
-        if (y > 0) {
-            setVisible(true);
-
-            if (hideTimer.current) {
-                clearTimeout(hideTimer.current);
-            }
-
-            hideTimer.current = setTimeout(() => {
-                setVisible(false);
-            }, 1000);
-        }
-    };
-
-    useEffect(() => {
-        translateY.value = withTiming(visible ? 0 : 100, {
-            duration: 400,
-        });
-    }, [visible]);
-
-    const buttonStyle = useAnimatedStyle(() => ({
-        transform: [{ translateY: translateY.value }],
-    }));
-
+  if (matches.length === 0) {
     return (
-        <View style={{ flex: 1 }}>
-            <Animated.ScrollView
-                onScroll={handleScroll}
-                scrollEventThrottle={16}
-                showsVerticalScrollIndicator={false}
-            >
-                {Array.from({ length: 10 }).map((_, i) => (
-                    <Animated.View
-                        key={i}
-                        entering={FadeInRight.delay(i * 100)}
-                        style={{
-                            marginVertical: 10,
-                            marginHorizontal: 20,
-                            height: 250,
-                            backgroundColor: 'red',
-                            justifyContent: 'center',
-                        }}
-                    >
-                        <Text style={{ color: 'white', textAlign: 'center' }}>
-                            {i}
-                        </Text>
-                    </Animated.View>
-                ))}
-            </Animated.ScrollView>
-
-            <Animated.View
-                style={[
-                    {
-                        position: 'absolute',
-                        bottom: 10,
-                        width: '96%',
-                        marginHorizontal: 10,
-                        height: 50,
-                        borderRadius: 50,
-                        backgroundColor: 'green',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                    },
-                    buttonStyle,
-                ]}
-            >
-                <Text style={{ color: 'white', fontSize: 20 }}>
-                    Button checkout
-                </Text>
-            </Animated.View>
-        </View>
+      <View style={styles.center}>
+        <Text style={styles.empty}>Belum ada match ❤️</Text>
+      </View>
     );
-};
+  }
 
-export default Orders;
+  return (
+    <View style={styles.container}>
+      <FlatList
+        data={matches}
+        keyExtractor={(item) => item.id.toString()}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ padding: 16 }}
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={() =>
+              router.push({
+                pathname: "/(tabs)/app/chat",
+                params: {
+                  id: item.id,
+                  name: item.name,
+                  image: item.image,
+                },
+              })
+            }
+          >
+            <View style={styles.card}>
+              <Image source={{ uri: item.image }} style={styles.image} />
+
+              <View style={styles.overlay}>
+                <Text style={styles.name}>{item.name}</Text>
+                <Text style={styles.info}>{item.info}</Text>
+              </View>
+            </View>
+          </TouchableOpacity>
+        )}
+      />
+    </View>
+  );
+}
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#000",
+  },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#000",
+  },
+  empty: {
+    fontSize: 18,
+    color: "#888",
+  },
+  card: {
+    height: 160,
+    borderRadius: 24,
+    overflow: "hidden",
+    marginBottom: 16,
+    backgroundColor: "#111",
+  },
+  image: {
+    width: "100%",
+    height: "100%",
+    position: "absolute",
+  },
+  overlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    padding: 16,
+    backgroundColor: "rgba(0,0,0,0.35)",
+  },
+  name: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "#fff",
+  },
+  info: {
+    fontSize: 14,
+    color: "#ddd",
+    marginTop: 4,
+  },
+});
